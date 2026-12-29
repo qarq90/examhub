@@ -139,15 +139,53 @@ def get_student_by_id(student_id):
         release_conn(conn)
 
 
+# Courses and tests don't always spell these the same way: "IT" and "IV" in one place,
+# "Information Technology" and "Semester IV" in another.
+BRANCH_NAMES = {
+    "CO": "Computer Engineering",
+    "IT": "Information Technology",
+    "CBS": "Cyber Security",
+}
+
+
+def full_branch(branch):
+    return BRANCH_NAMES.get(branch, branch)
+
+
+@app.template_filter("short_semester")
+def short_semester(semester):
+    return (semester or "").removeprefix("Semester ")
+
+
+def full_semester(semester):
+    return f"Semester {short_semester(semester)}" if semester else semester
+
+
+def branch_spellings(branch):
+    full = full_branch(branch)
+    return [full] + [short for short, name in BRANCH_NAMES.items() if name == full]
+
+
+def semester_spellings(semester):
+    return [full_semester(semester), short_semester(semester)]
+
+
+@app.template_filter("minutes")
+def duration_minutes(duration):
+    """Durations are stored as "20" or "30 minutes"."""
+    number = re.search(r"\d+", str(duration or ""))
+    return int(number[0]) if number and int(number[0]) else 20
+
+
 def get_course_by_code_branch_semester(code, branch, semester):
     conn = get_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """SELECT * FROM courses 
-                   WHERE course_code = %s AND course_branch = %s AND course_semester = %s 
+                   WHERE course_code = %s AND course_branch = ANY(%s) AND course_semester = ANY(%s) 
                    LIMIT 1""",
-                (code, branch, semester)
+                (code, branch_spellings(branch), semester_spellings(semester))
             )
             return cur.fetchone()
     finally:
@@ -159,9 +197,9 @@ def get_course_by_name_branch_semester(name, branch, semester):
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
                 """SELECT * FROM courses 
-                   WHERE course_name = %s AND course_branch = %s AND course_semester = %s 
+                   WHERE course_name = %s AND course_branch = ANY(%s) AND course_semester = ANY(%s) 
                    LIMIT 1""",
-                (name, branch, semester)
+                (name, branch_spellings(branch), semester_spellings(semester))
             )
             return cur.fetchone()
     finally:
@@ -559,11 +597,11 @@ def leaderboard():
                           SUM(r.score) AS total_score
                    FROM results r
                    JOIN students s ON s.student_roll_no = r.roll_no
-                   WHERE r.course_branch = %s AND r.course_semester = %s
+                   WHERE r.course_branch = ANY(%s) AND r.course_semester = ANY(%s)
                    GROUP BY r.roll_no, s.student_name
                    ORDER BY total_score DESC
                    LIMIT 3""",
-                (branch, semester)
+                (branch_spellings(branch), semester_spellings(semester))
             )
             top_students = cur.fetchall()
     finally:
@@ -581,11 +619,11 @@ def lectures():
     params = []
 
     if "course_branch" in session and "course_semester" in session:
-        query += " WHERE course_branch = %s AND course_semester = %s"
-        params = [session["course_branch"], session["course_semester"]]
+        query += " WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)"
+        params = [branch_spellings(session["course_branch"]), semester_spellings(session["course_semester"])]
     elif "student_branch" in session and "student_semester" in session:
-        query += " WHERE course_branch = %s AND course_semester = %s"
-        params = [session["student_branch"], session["student_semester"]]
+        query += " WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)"
+        params = [branch_spellings(session["student_branch"]), semester_spellings(session["student_semester"])]
 
     conn = get_conn()
     try:
@@ -786,8 +824,8 @@ def create_test():
                      test_description,
                      session.get("course_name"),
                      session.get("course_code"),
-                     session.get("course_semester"),
-                     session.get("course_branch"),
+                     full_semester(session.get("course_semester")),
+                     full_branch(session.get("course_branch")),
                      Json(questions_data["questions"]),
                      datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                      test_duration,
@@ -841,8 +879,8 @@ def view_materials():
             # Get courses for the student's branch and semester
             cur.execute(
                 """SELECT * FROM courses 
-                   WHERE course_branch = %s AND course_semester = %s""",
-                (session['student_branch'], session['student_semester'])
+                   WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)""",
+                (branch_spellings(session['student_branch']), semester_spellings(session['student_semester']))
             )
             courses = cur.fetchall()
 

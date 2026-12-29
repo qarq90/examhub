@@ -12,7 +12,7 @@ Results{% endblock %} {% block content %}
                         {{ test['course_name'] }}
                     </h2>
                     <h2 class="intersecting_invisible text-2xl font-bold mb-4">
-                        Time Duration: {{ test['test_duration'] }} minutes
+                        Time Duration: {{ test['test_duration'] | minutes }} minutes
                     </h2>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-5 justify-between">
@@ -35,7 +35,7 @@ Results{% endblock %} {% block content %}
                     </p>
                     <p class="intersecting_invisible text-lg mb-2">
                         <strong>Semester:</strong> {{
-                        test['course_semester'][-2:] }}
+                        test['course_semester'] | short_semester }}
                     </p>
                     <p class="intersecting_invisible col-span-2 text-lg mb-2">
                         <strong>Branch:</strong> {{ test['course_branch'] }}
