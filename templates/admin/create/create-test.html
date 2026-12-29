@@ -1,17 +1,17 @@
 <!-- templates/admin/create/create-test.html -->
 {% extends 'layouts/admin_layout.html' %} {% block title %}EXAMHUB | Create
 Test{% endblock %} {% block content %}
-<div class="intersecting_invisible container text-white">
+<div class="intersecting_invisible container mx-auto px-4 text-white">
     <div
-        class="intersecting_invisible w-full flex justify-center items-center py-20 flex-col gap-8"
+        class="intersecting_invisible w-full flex justify-center items-center py-10 md:py-20 flex-col gap-8"
     >
-        <h1 class="intersecting_invisible text-6xl md:mt-0 -mt-16 font-bold">
+        <h1 class="intersecting_invisible text-4xl md:text-6xl font-bold">
             Create Test
         </h1>
         <form
             method="POST"
             action="{{ url_for('create_test') }}"
-            class="intersecting_invisible w-full md:w-[75%] md:p-8 rounded-lg"
+            class="intersecting_invisible w-full lg:w-[75%] md:p-8 rounded-lg"
             enctype="multipart/form-data"
         >
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -37,7 +37,7 @@ Test{% endblock %} {% block content %}
 
                 <div class="intersecting_invisible flex-2">
                     <label
-                        for="course_semester"
+                        for="course_code"
                         class="intersecting_invisible block font-medium text-xl mb-2"
                         >Course Code</label
                     >
@@ -87,12 +87,13 @@ Test{% endblock %} {% block content %}
                 </div>
                 <div class="intersecting_invisible mb-6">
                     <label
-                        for="test_name"
+                        for="test_duration"
                         class="intersecting_invisible block font-medium text-xl mb-2"
                         >Test Duration</label
                     >
                     <input
-                        type="text"
+                        type="number"
+                        min="1"
                         placeholder="In minutes"
                         id="test_duration"
                         name="test_duration"
@@ -127,7 +128,7 @@ Test{% endblock %} {% block content %}
                     The JSON file should follow the structure below:
                 </p>
                 <pre
-                    class="intersecting_invisible hidden md:block bg-tertiary p-4 rounded-lg"
+                    class="intersecting_invisible hidden md:block bg-tertiary p-4 rounded-lg overflow-x-auto"
                 >
 {
     "questions": [
@@ -153,7 +154,7 @@ Test{% endblock %} {% block content %}
 }
                 </pre>
                 <pre
-                    class="intersecting_invisible md:hidden text-xs bg-tertiary p-4 rounded-lg"
+                    class="intersecting_invisible md:hidden text-xs bg-tertiary p-4 rounded-lg overflow-x-auto"
                 >
 {
  "questions": [
@@ -183,7 +184,7 @@ Test{% endblock %} {% block content %}
                 </pre>
             </div>
             <div
-                class="intersecting_invisible rounded-lg py-4 md:px-72 text-center"
+                class="intersecting_invisible rounded-lg py-4 max-w-md mx-auto text-center"
             >
                 <h2 class="intersecting_invisible text-2xl font-bold mb-4">
                     Upload JSON File
@@ -268,6 +269,8 @@ Test{% endblock %} {% block content %}
         .getElementById("clear-button")
         .addEventListener("click", function () {
             document.getElementById("test_name").value = "";
+
+            document.getElementById("test_duration").value = "";
 
             document.getElementById("test_description").value = "";
 

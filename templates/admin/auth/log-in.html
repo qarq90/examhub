@@ -2,18 +2,18 @@
 {% extends 'layouts/minimal_layout.html' %} {% block title %}EXAMHUB | Admin
 Login{% endblock %} {% block content %}
 <div
-    class="intersecting_invisible h-screen w-screen flex gap-12 flex-col justify-center items-center md:flex-row md:h-screen md:justify-center md:items-center"
+    class="intersecting_invisible min-h-screen w-full flex gap-12 flex-col justify-center items-center py-8 lg:flex-row"
 >
     <div
-        class="hidden intersecting_invisible md:w-1/2 md:pl-36 md:flex md:items-center md:justify-center"
+        class="hidden intersecting_invisible lg:w-1/2 lg:pl-12 xl:pl-36 lg:flex lg:items-center lg:justify-center"
     >
         {% include 'components/auth-svg.html' %}
     </div>
     <div
-        class="intersecting_invisible w-screen flex flex-col gap-8 px-4 md:w-1/2 md:justify-center md:items-center md:gap-8 md:text-center md:px-36"
+        class="intersecting_invisible w-full max-w-xl flex flex-col gap-8 px-4 lg:max-w-none lg:w-1/2 lg:justify-center lg:items-center lg:text-center lg:px-12 xl:px-36"
     >
         <h1
-            class="intersecting_invisible md:ml-0 ml-2 text-4xl text-white w-full flex gap-4 items-center justify-center"
+            class="intersecting_invisible text-4xl text-white w-full flex gap-4 items-center justify-center"
         >
             <i class="intersecting_invisible fas fa-shield-alt mt-2"></i>Admin
             Login
@@ -30,7 +30,7 @@ Login{% endblock %} {% block content %}
                 >
                     <select
                         name="course_name"
-                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required
                     >
                         <option value="" disabled selected>
@@ -47,7 +47,7 @@ Login{% endblock %} {% block content %}
                 >
                     <select
                         name="course_branch"
-                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required
                     >
                         <option value="" disabled selected>
@@ -64,7 +64,7 @@ Login{% endblock %} {% block content %}
                 >
                     <select
                         name="course_semester"
-                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required
                     >
                         <option value="" disabled selected>
@@ -103,13 +103,4 @@ Login{% endblock %} {% block content %}
         </form>
     </div>
 </div>
-{% with messages = get_flashed_messages(with_categories=true) %} {% if messages
-%}
-<div class="intersecting_invisible flash-messages">
-    {% for category, message in messages %}
-    <div class="intersecting_invisible  flash flash-{{ category }}">
-        {{ message }}
-    </div>
-    {% endfor %}
-</div>
-{% endif %} {% endwith %} {% endblock %}
+{% endblock %}

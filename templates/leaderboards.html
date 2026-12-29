@@ -2,32 +2,32 @@
 {% endblock %} {% block content %}
 <div class="container mx-auto px-4 py-6 text-white">
     {% if top_students %}
-    <h2 class="text-6xl font-bold text-center mb-6">
+    <h2 class="text-3xl md:text-5xl lg:text-6xl font-bold text-center mb-6">
         🏆 Leaderboard - Top 3 Students 🏆
     </h2>
-    <div class="max-w-5xl mx-auto bg-tertiary p-6 rounded-lg shadow-lg">
+    <div class="max-w-5xl mx-auto bg-tertiary p-3 md:p-6 rounded-lg shadow-lg overflow-x-auto">
         <table class="w-full text-left rounded-lg border-collapse">
             <thead class="rounded-lg">
                 <tr class="bg-primary rounded-lg">
-                    <th class="p-3">Rank 🏅</th>
-                    <th class="p-3">Roll Number</th>
-                    <th class="p-3">Name</th>
-                    <th class="p-3">Total Score</th>
+                    <th class="p-2 md:p-3">Rank 🏅</th>
+                    <th class="p-2 md:p-3">Roll Number</th>
+                    <th class="p-2 md:p-3">Name</th>
+                    <th class="p-2 md:p-3">Total Score</th>
                 </tr>
             </thead>
             <tbody>
                 {% for student in top_students %}
                 <tr
-                    class="text-lg {% if loop.index == 1 %} text-yellow-400 {% elif loop.index == 2 %} text-gray-300 {% elif loop.index == 3 %} text-orange-400 {% endif %}"
+                    class="md:text-lg {% if loop.index == 1 %} text-yellow-400 {% elif loop.index == 2 %} text-gray-300 {% elif loop.index == 3 %} text-orange-400 {% endif %}"
                 >
-                    <td class="p-3 font-bold">
+                    <td class="p-2 md:p-3 font-bold">
                         {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{%
                         elif loop.index == 3 %}🥉{% else %}{{ loop.index }}{%
                         endif %}
                     </td>
-                    <td class="p-3">{{ student["student_roll_no"] }}</td>
-                    <td class="p-3">{{ student["student_name"] }}</td>
-                    <td class="p-3 font-semibold">{{ student["total_score"] }}</td>
+                    <td class="p-2 md:p-3">{{ student["student_roll_no"] }}</td>
+                    <td class="p-2 md:p-3">{{ student["student_name"] }}</td>
+                    <td class="p-2 md:p-3 font-semibold">{{ student["total_score"] }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -43,7 +43,7 @@
             <h3 class="intersecting_invisible text-2xl font-medium">
                 Leaderboard is currently empty for
                 <span
-                    class="intersecting_invisible text-primary-600 uppercase title"
+                    class="intersecting_invisible uppercase title"
                     >{{ session.get("student_branch") or
                     session.get("course_branch") }}</span
                 >
@@ -60,11 +60,11 @@
             <div class="intersecting_invisible pt-2">
                 <a
                     href="/tests/lectures"
-                    class="intersecting_invisible inline-flex items-center px-6 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+                    class="intersecting_invisible inline-flex items-center mt-4 px-6 py-2 shadow-lg rounded-md bg-primary text-white hover:opacity-75"
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        class="intersecting_invisible h-5 mt-1 w-5 mr-2"
+                        class="intersecting_invisible h-5 w-5 mr-2"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                     >

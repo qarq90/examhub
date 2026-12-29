@@ -581,12 +581,12 @@ def profile():
 
 @app.route('/leaderboards')
 def leaderboard():
-    if 'student_branch' not in session or 'student_semester' not in session:
-        flash("You need to log in first!", "error")
-        return redirect(url_for("log_in"))
-
     branch = session.get("student_branch") or session.get("course_branch")
     semester = session.get("student_semester") or session.get("course_semester")
+
+    if not branch or not semester:
+        flash("You need to log in first!", "error")
+        return redirect(url_for("log_in"))
 
     conn = get_conn()
     try:
@@ -606,9 +606,6 @@ def leaderboard():
             top_students = cur.fetchall()
     finally:
         release_conn(conn)
-
-    if not top_students:
-        flash("No leaderboard data available yet.", "info")
 
     return render_template('leaderboards.html', top_students=top_students)
 

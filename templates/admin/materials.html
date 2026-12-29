@@ -3,14 +3,14 @@ endblock %} {% block content %}
 <div class="container mx-auto px-4 py-8">
     <div class="max-w-4xl mx-auto">
         <div class="mb-8 text-center">
-            <h1 class="text-3xl font-bold text-gray-900 mb-2 dark:text-white">
+            <h1 class="text-3xl md:text-5xl font-bold text-white mb-2">
                 Course Materials Management
             </h1>
-            <p class="text-white text-lg dark:text-gray-300">
+            <p class="text-white text-lg">
                 Upload and manage study materials for your courses
             </p>
         </div>
-        <div class="rounded-xl shadow-lg p-6 mb-8">
+        <div class="rounded-xl shadow-lg p-4 md:p-6 mb-8">
             <h2 class="text-xl font-semibold mb-4 text-white">
                 Add New Material
             </h2>
@@ -89,7 +89,7 @@ endblock %} {% block content %}
         </div>
 
         <!-- Materials Table -->
-        <div class="rounded-xl shadow-lg p-6">
+        <div class="rounded-xl shadow-lg p-4 md:p-6">
             <h2 class="text-xl font-semibold mb-4 text-white">
                 Uploaded Materials
             </h2>
@@ -97,7 +97,7 @@ endblock %} {% block content %}
             {% if not materials %}
             <div class="text-center py-8">
                 <i class="fas fa-folder-open text-4xl text-white mb-4"></i>
-                <p class="text-gray-500">No materials uploaded yet</p>
+                <p class="text-zinc-300">No materials uploaded yet</p>
             </div>
             {% else %}
             <div class="overflow-x-auto rounded-lg">
@@ -139,11 +139,11 @@ endblock %} {% block content %}
                                     {{ material.material_type|capitalize }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 min-w-[12rem]">
                                 <a
                                     href="{{ material.url }}"
                                     target="_blank"
-                                    class="text-blue-600 hover:text-blue-800 hover:underline flex items-center"
+                                    class="text-blue-300 hover:text-blue-200 hover:underline flex items-center"
                                 >
                                     {{ material.title }}
                                     <i
@@ -154,7 +154,7 @@ endblock %} {% block content %}
                             <td class="px-4 py-3">
                                 <button
                                     onclick="deleteMaterial('{{ material.material_id }}')"
-                                    class="text-red-600 hover:text-red-800 px-2 py-1 rounded-md hover:bg-red-50"
+                                    class="text-red-300 hover:text-red-200 px-2 py-1 rounded-md whitespace-nowrap"
                                 >
                                     <i class="fas fa-trash mr-1"></i>
                                     Delete

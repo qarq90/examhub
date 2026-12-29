@@ -1,12 +1,12 @@
 {% extends 'layouts/main_layout.html' %} {% block title %}EXAMHUB | Profile{%
 endblock %} {% block content %}
-<div class="intersecting_invisible w-full px-48 text-white">
+<div class="intersecting_invisible w-full px-4 xl:px-48 text-white">
     {% if session.get("student_id") %}
-    <div class="intersecting_invisible w-full flex items-center py-20 gap-4">
-        <div class="intersecting_invisible w-1/2 flex justify-center">
+    <div class="intersecting_invisible w-full flex flex-col md:flex-row items-center py-10 md:py-20 gap-8 md:gap-4">
+        <div class="intersecting_invisible md:w-1/2 flex justify-center">
             {% if session["student_gender"] == "Female" %}
             <div
-                class="intersecting_invisible h-72 w-72 bg-tertiary shadow-lg flex justify-center items-center rounded-full"
+                class="intersecting_invisible h-48 w-48 md:h-72 md:w-72 bg-tertiary shadow-lg flex justify-center items-center rounded-full"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -52,7 +52,7 @@ endblock %} {% block content %}
             </div>
             {% endif %} {% if session["student_gender"] == "Male" %}
             <div
-                class="intersecting_invisible h-72 w-72 bg-tertiary shadow-lg flex justify-center items-center rounded-full"
+                class="intersecting_invisible h-48 w-48 md:h-72 md:w-72 bg-tertiary shadow-lg flex justify-center items-center rounded-full"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -117,7 +117,7 @@ endblock %} {% block content %}
             </div>
             {% endif %} {% if session["student_gender"] == "Tow Truck" %}
             <div
-                class="intersecting_invisible h-72 w-72 bg-tertiary p-8 shadow-lg flex justify-center items-center rounded-full"
+                class="intersecting_invisible h-48 w-48 md:h-72 md:w-72 bg-tertiary p-8 shadow-lg flex justify-center items-center rounded-full"
             >
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -448,8 +448,8 @@ endblock %} {% block content %}
             </div>
             {% endif %}
         </div>
-        <div class="intersecting_invisible flex w-1/2 gap-4 flex-col">
-            <h1 class="intersecting_invisible text-5xl font-bold">
+        <div class="intersecting_invisible flex w-full text-center md:text-left md:w-1/2 gap-4 flex-col">
+            <h1 class="intersecting_invisible text-4xl md:text-5xl font-bold break-words">
                 {{ session.get("student_name", "Guest") }}
             </h1>
             <p class="intersecting_invisible text-2xl">
@@ -459,18 +459,18 @@ endblock %} {% block content %}
     </div>
 </div>
 <div
-    class="intersecting_invisible w-full grid grid-cols-3 px-36 gap-4 text-white"
+    class="intersecting_invisible w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 px-4 xl:px-36 gap-4 text-white"
 >
-    <h1 class="intersecting_invisible col-span-3 text-3xl">
+    <h1 class="intersecting_invisible sm:col-span-2 lg:col-span-3 text-center md:text-left text-3xl">
         Student Information
     </h1>
 
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-id-card text-4xl"></i>
+        <i class="intersecting_invisible fas fa-id-card fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">Roll No</h1>
+            <h1 class="intersecting_invisible font-bold text-xl">Roll No</h1>
             <h1>{{ session.get("student_roll_no", "N/A") }}</h1>
         </div>
     </div>
@@ -478,9 +478,9 @@ endblock %} {% block content %}
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-code-branch text-4xl"></i>
+        <i class="intersecting_invisible fas fa-code-branch fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">Branch</h1>
+            <h1 class="intersecting_invisible font-bold text-xl">Branch</h1>
             <h1>{{ session.get("student_branch", "N/A") }}</h1>
         </div>
     </div>
@@ -488,9 +488,9 @@ endblock %} {% block content %}
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-phone text-4xl"></i>
+        <i class="intersecting_invisible fas fa-phone fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">Phone</h1>
+            <h1 class="intersecting_invisible font-bold text-xl">Phone</h1>
             <h1>{{ session.get("student_phone", "N/A") }}</h1>
         </div>
     </div>
@@ -498,9 +498,9 @@ endblock %} {% block content %}
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-envelope text-4xl"></i>
+        <i class="intersecting_invisible fas fa-envelope fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">Email</h1>
+            <h1 class="intersecting_invisible font-bold text-xl">Email</h1>
             <h1>
                 {% set email = session.get("student_email", "N/A") %} {% if "@"
                 in email %} {{ email.split('@')[0][:8] }}*****@{{
@@ -512,9 +512,9 @@ endblock %} {% block content %}
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-calendar-alt text-4xl"></i>
+        <i class="intersecting_invisible fas fa-calendar-alt fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">
+            <h1 class="intersecting_invisible font-bold text-xl">
                 Academic Semester
             </h1>
             <h1>{{ session.get("student_semester", "N/A") }}</h1>
@@ -524,9 +524,9 @@ endblock %} {% block content %}
     <div
         class="intersecting_invisible bg-tertiary shadow-lg py-4 px-8 rounded-md flex items-center gap-6"
     >
-        <i class="intersecting_invisible fas fa-birthday-cake text-4xl"></i>
+        <i class="intersecting_invisible fas fa-birthday-cake fa-fw text-4xl"></i>
         <div>
-            <h1 class="intersecting_invisible text-bold text-xl">
+            <h1 class="intersecting_invisible font-bold text-xl">
                 Date of Birth
             </h1>
             <h1>{{ session.get("student_dob", "N/A") }}</h1>
@@ -534,7 +534,7 @@ endblock %} {% block content %}
     </div>
 </div>
 <div
-    class="intersecting_invisible w-full flex flex-row gap-8 justify-evenly px-36 py-40"
+    class="intersecting_invisible w-full flex flex-col lg:flex-row gap-8 justify-evenly px-4 xl:px-36 py-16 lg:py-40"
 >
     <div class="intersecting_invisible flex items-center justify-center">
         <svg
@@ -701,7 +701,7 @@ endblock %} {% block content %}
                         placeholder="Email"
                         type="text"
                         name="input_email"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -713,7 +713,7 @@ endblock %} {% block content %}
                         placeholder="Name"
                         type="text"
                         name="input_name"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -725,7 +725,7 @@ endblock %} {% block content %}
                         placeholder="Phone Number"
                         type="text"
                         name="input_phone"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -738,7 +738,7 @@ endblock %} {% block content %}
                         placeholder="Password"
                         type="password"
                         autocomplete="off"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -751,7 +751,7 @@ endblock %} {% block content %}
                         placeholder="Roll No"
                         type="text"
                         name="input_roll_no"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -763,7 +763,7 @@ endblock %} {% block content %}
                         placeholder="Date of Birth"
                         type="date"
                         name="input_dob"
-                        class="intersecting_invisible bg-tertiary text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />
                 </div>
@@ -775,7 +775,7 @@ endblock %} {% block content %}
                         value="{{ session.get('student_branch', 'N/A' ) }}"
                         required
                         name="input_branch"
-                        class="intersecting_invisible bg-tertiary cursor-pointer hover:cursor-default text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer hover:cursor-default text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                     />
                 </div>
                 <div
@@ -785,7 +785,7 @@ endblock %} {% block content %}
                         required
                         name="input_semester"
                         id="semesterSelect"
-                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                     >
                         <option
                             value="{{ session.get('student_semester', '') }}"
@@ -811,32 +811,26 @@ endblock %} {% block content %}
                         required
                         id="genderSelect"
                         name="input_gender"
-                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                        class="intersecting_invisible bg-tertiary cursor-pointer text-center w-full text-base sm:text-xl text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                     >
                         <option
                             class="intersecting_invisible cursor-pointer"
-                            value=""
-                            disabled
-                            selected
-                        >
-                            {{ session.get('student_gender', 'Select Semester')
-                            }}
-                        </option>
-                        <option
-                            class="intersecting_invisible cursor-pointer"
                             value="Male"
+                            {% if session.get("student_gender") == "Male" %}selected{% endif %}
                         >
                             Male
                         </option>
                         <option
                             class="intersecting_invisible cursor-pointer"
                             value="Female"
+                            {% if session.get("student_gender") == "Female" %}selected{% endif %}
                         >
                             Female
                         </option>
                         <option
                             class="intersecting_invisible cursor-pointer"
                             value="Tow Truck"
+                            {% if session.get("student_gender") == "Tow Truck" %}selected{% endif %}
                         >
                             Tow Truck
                         </option>
@@ -847,7 +841,6 @@ endblock %} {% block content %}
                 <div class="intersecting_invisible flex gap-4">
                     <button
                         type="reset"
-                        onclick="resetForm()"
                         class="intersecting_invisible w-full shadow-lg text-xl text-center border-primary text-[var(--primary)] bg-white border-2 p-2 rounded-md hover:opacity-75 hover:cursor-pointer focus:ring-transparent focus:border-transparent focus:outline-none"
                     >
                         Reset
@@ -863,20 +856,6 @@ endblock %} {% block content %}
         </form>
     </div>
 </div>
-<script>
-    function resetForm() {
-        document.querySelector('input[name="input_name"]').value =
-            "{{ session.get('student_name', '') }}";
-        document.querySelector('input[name="input_phone"]').value =
-            "{{ session.get('student_phone', '') }}";
-        document.querySelector('input[name="dob"]').value =
-            "{{ session.get('student_dob', '') }}";
-        document.getElementById("semesterSelect").value =
-            "{{ session.get('student_semester', '') }}";
-        document.getElementById("genderSelect").value =
-            "{{ session.get('student_gender', '') }}";
-    }
-</script>
 {% else %}
 <div
     class="intersecting_invisible container flex flex-col justify-center gap-8 text-white text-center py-20"

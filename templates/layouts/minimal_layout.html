@@ -19,12 +19,12 @@
         />
         <script src="https://cdn.tailwindcss.com"></script>
     </head>
-    <body class="intersecting_invisible overflow-hidden">
-        <div class="intersecting_invisible content md:m-1">
+    <body>
+        <div class="intersecting_invisible content">
             {% block content %}{% endblock %}
         </div>
 
-        {% include 'components/bg-cover.html' %}
+        {% include 'components/flash.html' %} {% include 'components/bg-cover.html' %}
         <script src="{{ url_for('static', filename='scripts/animateDynamically.js') }}"></script>
     </body>
 </html>

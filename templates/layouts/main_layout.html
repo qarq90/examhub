@@ -26,7 +26,7 @@
         <div class="intersecting_invisible content m-1">
             {% block content %}{% endblock %}
         </div>
-        {% include 'components/bg-cover.html' %} {% if not hide_nav_footer %} {%
+        {% include 'components/flash.html' %} {% include 'components/bg-cover.html' %} {% if not hide_nav_footer %} {%
         include 'components/footer.html' %} {% endif %}
 
         <script src="{{ url_for('static', filename='scripts/animateDynamically.js') }}"></script>

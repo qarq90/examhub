@@ -25,17 +25,13 @@
         <div class="intersecting_invisible relative content m-1">
             {% block content %}{% endblock %}
         </div>
-        {% include 'components/bg-cover.html' %}
+        {% include 'components/flash.html' %} {% include 'components/bg-cover.html' %}
         <script src="{{ url_for('static', filename='scripts/animateDynamically.js') }}"></script>
         <script>
             history.pushState(null, null, location.href);
             window.onpopstate = function (event) {
                 history.go(1);
             };
-
-            setInterval(function () {
-                history.pushState(null, null, location.href);
-            }, 100);
 
             window.history.forward();
             function noBack() {
@@ -45,13 +41,6 @@
             document.addEventListener("contextmenu", function (e) {
                 e.preventDefault();
             });
-
-            setInterval(function () {
-                if (window.location.href !== originalUrl) {
-                    window.location.href = originalUrl;
-                }
-                history.pushState(null, null, location.href);
-            }, 100);
         </script>
     </body>
 </html>

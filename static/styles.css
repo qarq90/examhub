@@ -10,6 +10,11 @@
     --tertiary: #383838;
 }
 
+/* Illustrations carry fixed sizes, so keep them inside small screens. */
+svg[role="img"] {
+    max-width: 100%;
+}
+
 *::selection {
     background-color: #fff;
     color: #222222;
@@ -32,6 +37,7 @@ body {
     top: 20px;
     right: 20px;
     z-index: 1000;
+    max-width: calc(100vw - 40px);
 }
 
 .flash {
@@ -50,6 +56,10 @@ body {
     background-color: #f44336;
 }
 
+.flash-info {
+    background-color: var(--primary);
+}
+
 .title {
     letter-spacing: 5px;
     font-family: "Comfortaa", sans-serif;
@@ -66,6 +76,6 @@ body {
 
 .intersecting_visible {
     z-index: 2;
-    scale: 1;
+    scale: none;
     opacity: 1;
 }

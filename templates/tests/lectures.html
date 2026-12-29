@@ -8,12 +8,12 @@ session.get("course_branch") %}
     >
         {% if lectures %}
         <span
-            class="intersecting_invisible text-4xl md:text-6xl title uppercase font-bold text-center"
+            class="intersecting_invisible text-3xl md:text-6xl title uppercase font-bold text-center"
         >
             {{ session.get("student_branch") or session.get("course_branch") }}
         </span>
         {% endif %} {% if lectures %}
-        <div class="intersecting_invisible w-10/12">
+        <div class="intersecting_invisible w-full px-4 md:w-10/12 md:px-0">
             {% set courses = {} %} {% for test in lectures %} {% set cname =
             test['course_name'] %} {% if cname not in courses %} {% set _ =
             courses.update({cname: []}) %} {% endif %} {% set _ =
@@ -26,168 +26,45 @@ session.get("course_branch") %}
                     ⚪ {{ course_name }}
                 </h4>
                 <div
-                    class="intersecting_invisible grid grid-cols-1 md:grid-cols-4 gap-4"
+                    class="intersecting_invisible grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
                 >
-                    <div class="intersecting_invisible flex flex-col gap-4">
-                        {% for test in course_tests %} {% if loop.index0 % 4 ==
-                        0 %}
-                        <div
-                            data-test-id="{{test['test_id']}}"
-                            class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
+                    {% for test in course_tests %}
+                    <div
+                        data-test-id="{{test['test_id']}}"
+                        class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
+                    >
+                        <p
+                            class="intersecting_invisible text-lg font-bold"
                         >
-                            <p
-                                class="intersecting_invisible text-lg font-bold"
-                            >
-                                {{ test['test_name'] }}
-                            </p>
-                            <p
-                                class="intersecting_invisible text-lg"
-                            >
-                                {{ test['test_description'] }}
-                            </p>
-                            <div
-                                class="intersecting_invisible mt-4 flex h-fit {% if not session.get('course_branch') %}flex-col{% else %}justify-around gap-5 flex-row{% endif %}"
-                            >
-                                <a
-                                    href="{{ url_for('start_test', test_id=test['test_id']) }}"
-                                    class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    Start Test
-                                </a>
-                                {% if session.get("course_branch") %}
-                                <!-- <button
-                                    onclick="deleteTest('{{test['test_id']}}')"
-                                    class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    <i
-                                        class="intersecting_invisible fas fa-trash"
-                                    ></i>
-                                </button> -->
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endif %} {% endfor %}
-                    </div>
-                    <div class="intersecting_invisible flex flex-col gap-4">
-                        {% for test in course_tests %} {% if loop.index0 % 4 ==
-                        1 %}
-                        <div
-                            data-test-id="{{test['test_id']}}"
-                            class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
+                            {{ test['test_name'] }}
+                        </p>
+                        <p
+                            class="intersecting_invisible text-lg"
                         >
-                            <p
-                                class="intersecting_invisible text-lg font-bold"
-                            >
-                                {{ test['test_name'] }}
-                            </p>
-                             <p
-                                class="intersecting_invisible text-lg"
-                            >
-                                {{ test['test_description'] }}
-                            </p>
-                            <div
-                                class="intersecting_invisible mt-4 flex h-fit {% if not session.get('course_branch') %}flex-col{% else %}justify-around gap-5 flex-row{% endif %}"
-                            >
-                                <a
-                                    href="{{ url_for('start_test', test_id=test['test_id']) }}"
-                                    class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    Start Test
-                                </a>
-                                {% if session.get("course_branch") %}
-                                <!-- <button
-                                    onclick="deleteTest('{{test['test_id']}}')"
-                                    class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    <i
-                                        class="intersecting_invisible fas fa-trash"
-                                    ></i>
-                                </button> -->
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endif %} {% endfor %}
-                    </div>
-                    <div class="intersecting_invisible flex flex-col gap-4">
-                        {% for test in course_tests %} {% if loop.index0 % 4 ==
-                        2 %}
+                            {{ test['test_description'] }}
+                        </p>
                         <div
-                            data-test-id="{{test['test_id']}}"
-                            class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
+                            class="intersecting_invisible mt-4 flex h-fit {% if not session.get('course_branch') %}flex-col{% else %}justify-around gap-5 flex-row{% endif %}"
                         >
-                            <p
-                                class="intersecting_invisible text-lg font-bold"
+                            <a
+                                href="{{ url_for('start_test', test_id=test['test_id']) }}"
+                                class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                             >
-                                {{ test['test_name'] }}
-                            </p>
-                             <p
-                                class="intersecting_invisible text-lg"
+                                Start Test
+                            </a>
+                            {% if session.get("course_branch") %}
+                            <!-- <button
+                                onclick="deleteTest('{{test['test_id']}}')"
+                                class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                             >
-                                {{ test['test_description'] }}
-                            </p>
-                            <div
-                                class="intersecting_invisible mt-4 flex h-fit {% if not session.get('course_branch') %}flex-col{% else %}justify-around gap-5 flex-row{% endif %}"
-                            >
-                                <a
-                                    href="{{ url_for('start_test', test_id=test['test_id']) }}"
-                                    class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    Start Test
-                                </a>
-                                {% if session.get("course_branch") %}
-                                <!-- <button
-                                    onclick="deleteTest('{{test['test_id']}}')"
-                                    class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    <i
-                                        class="intersecting_invisible fas fa-trash"
-                                    ></i>
-                                </button> -->
-                                {% endif %}
-                            </div>
+                                <i
+                                    class="intersecting_invisible fas fa-trash"
+                                ></i>
+                            </button> -->
+                            {% endif %}
                         </div>
-                        {% endif %} {% endfor %}
                     </div>
-                    <div class="intersecting_invisible flex flex-col gap-4">
-                        {% for test in course_tests %} {% if loop.index0 % 4 ==
-                        3 %}
-                        <div
-                            data-test-id="{{test['test_id']}}"
-                            class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
-                        >
-                            <p
-                                class="intersecting_invisible text-lg font-bold"
-                            >
-                                {{ test['test_name'] }}
-                            </p>
-                             <p
-                                class="intersecting_invisible text-lg"
-                            >
-                                {{ test['test_description'] }}
-                            </p>
-                            <div
-                                class="intersecting_invisible mt-4 flex h-fit {% if not session.get('course_branch') %}flex-col{% else %}justify-around gap-5 flex-row{% endif %}"
-                            >
-                                <a
-                                    href="{{ url_for('start_test', test_id=test['test_id']) }}"
-                                    class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    Start Test
-                                </a>
-                                {% if session.get("course_branch") %}
-                                <!-- <button
-                                    onclick="deleteTest('{{test['test_id']}}')"
-                                    class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
-                                >
-                                    <i
-                                        class="intersecting_invisible fas fa-trash"
-                                    ></i>
-                                </button> -->
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endif %} {% endfor %}
-                    </div>
+                    {% endfor %}
                 </div>
             </div>
             {% endfor %}
@@ -202,7 +79,7 @@ session.get("course_branch") %}
                 <h3 class="intersecting_invisible text-2xl font-medium">
                     No tests available for
                     <span
-                        class="intersecting_invisible text-primary-600 uppercase title"
+                        class="intersecting_invisible uppercase title"
                         >{{ session.get("student_branch") or
                         session.get("course_branch") }}</span
                     >
@@ -221,11 +98,11 @@ session.get("course_branch") %}
                 <div class="intersecting_invisible pt-2">
                     <a
                         href="/"
-                        class="intersecting_invisible inline-flex items-center px-6 rounded-lg bg-primary-500 text-white hover:bg-primary-600 transition-colors"
+                        class="intersecting_invisible inline-flex items-center mt-4 px-6 py-2 shadow-lg rounded-md bg-primary text-white hover:opacity-75"
                     >
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
-                            class="intersecting_invisible h-5 mt-1 w-5 mr-2"
+                            class="intersecting_invisible h-5 w-5 mr-2"
                             viewBox="0 0 20 20"
                             fill="currentColor"
                         >
@@ -445,17 +322,17 @@ session.get("course_branch") %}
             No account found. Log in or sign up first.
         </p>
         <div
-            class="intersecting_invisible flex items-center px-52 gap-8 justify-center"
+            class="intersecting_invisible flex items-center w-full max-w-md mx-auto px-4 gap-4 justify-center"
         >
             <a
                 href="/auth/sign-up"
-                class="intersecting_invisible w-1/5 shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white focus:ring-transparent focus:border-transparent focus:outline-none"
             >
                 Sign Up
             </a>
             <a
                 href="/auth/log-in"
-                class="intersecting_invisible w-1/5 shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white focus:ring-transparent focus:border-transparent focus:outline-none"
+                class="intersecting_invisible w-full shadow-lg text-xl text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white focus:ring-transparent focus:border-transparent focus:outline-none"
             >
                 Log In
             </a>

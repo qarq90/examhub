@@ -1,8 +1,8 @@
 <nav
-    class="py-4 px-8 m-4 rounded-md shadow-lg flex bg-primary flex-row border-primary justify-between items-center"
+    class="py-4 px-8 m-4 rounded-md shadow-lg flex gap-4 bg-primary flex-row border-primary justify-between items-center"
 >
     <div class="md:hidden">
-        <button id="mobile-menu-button" class="text-white focus:outline-none">
+        <button id="mobile-menu-button" aria-label="Menu" class="text-white focus:outline-none">
             <svg
                 class="w-6 h-6"
                 fill="none"
@@ -20,7 +20,7 @@
         </button>
     </div>
 
-    <ul class="hidden md:flex gap-8 items-center">
+    <ul class="hidden md:flex flex-1 gap-4 lg:gap-8 items-center whitespace-nowrap">
         <li>
             <a
                 href="/tests/lectures"
@@ -44,7 +44,7 @@
         </li>
     </ul>
 
-    <ul class="flex md:mr-0 mr-12 items-center">
+    <ul class="flex items-center">
         <li>
             <a
                 href="/"
@@ -54,10 +54,7 @@
         </li>
     </ul>
 
-    <ul class="hidden md:flex gap-8 items-center">
-        <li>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        </li>
+    <ul class="hidden md:flex flex-1 gap-4 lg:gap-8 items-center justify-end whitespace-nowrap">
         <li>
             <a href="/profile" class="text-white hover:text-gray-200 transition"
                 >Profile</a
@@ -67,56 +64,59 @@
             <a
                 href="/auth/log-in"
                 class="text-white hover:text-gray-200 transition"
-                >Logout</a
+                >{{ 'Logout' if session.get('student_id') else 'Login' }}</a
             >
         </li>
     </ul>
+
+    <!-- Balances the menu button, so the name stays centred -->
+    <div class="w-6 md:hidden"></div>
 
     <div
         id="mobile-menu"
         class="hidden md:hidden absolute top-24 left-0 right-0 bg-primary z-50 py-4 px-8 m-4 rounded-md shadow-lg"
     >
-        <ul class="flex flex-col gap-4">
+        <ul class="flex flex-col gap-1">
             <li>
                 <a
                     href="/"
-                    class="block text-white hover:text-gray-200 transition"
+                    class="block py-2 text-white hover:text-gray-200 transition"
                     >Home</a
                 >
             </li>
             <li>
                 <a
                     href="/tests/lectures"
-                    class="block text-white hover:text-gray-200 transition"
+                    class="block py-2 text-white hover:text-gray-200 transition"
                     >Lectures</a
                 >
             </li>
             <li>
                 <a
                     href="/leaderboards"
-                    class="block text-white hover:text-gray-200 transition"
+                    class="block py-2 text-white hover:text-gray-200 transition"
                     >Leaderboard</a
                 >
             </li>
             <li>
                 <a
                     href="/materials"
-                    class="block text-white hover:text-gray-200 transition"
-                    >Leaderboard</a
+                    class="block py-2 text-white hover:text-gray-200 transition"
+                    >Materials</a
                 >
             </li>
             <li>
                 <a
                     href="/profile"
-                    class="block text-white hover:text-gray-200 transition"
+                    class="block py-2 text-white hover:text-gray-200 transition"
                     >Profile</a
                 >
             </li>
             <li>
                 <a
                     href="/auth/log-in"
-                    class="block text-white hover:text-gray-200 transition"
-                    >Logout</a
+                    class="block py-2 text-white hover:text-gray-200 transition"
+                    >{{ 'Logout' if session.get('student_id') else 'Login' }}</a
                 >
             </li>
         </ul>
