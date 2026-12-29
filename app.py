@@ -1,24 +1,51 @@
 from flask import Flask, render_template, request, redirect, session, url_for, flash, get_flashed_messages, jsonify
 from datetime import datetime
+from functools import wraps
+import hmac
 import json
+import os
 import uuid
 import re
 import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from psycopg2 import pool
+from dotenv import load_dotenv
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 
 EMAIL_REGEX = r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$"
 PHONE_REGEX = r"^[1-9][0-9]{9,14}$"
 
+load_dotenv()
+
+
+def require_env(name):
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(f"{name} is not set. Copy .env.example to .env and fill it in.")
+    return value
+
+
+DEBUG = os.environ.get("FLASK_DEBUG") == "1"
+
 app = Flask(__name__)
-app.secret_key = "17012005245166"
+app.config.update(
+    SECRET_KEY=require_env("SECRET_KEY"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=not DEBUG,  # HTTPS only, except in local development
+    WTF_CSRF_TIME_LIMIT=None,  # valid for the whole session, so long tests can still be submitted
+)
+CSRFProtect(app)
+
+ADMIN_USERNAME = require_env("ADMIN_USERNAME")
+ADMIN_PASSWORD = require_env("ADMIN_PASSWORD")
 
 # NeonDB Connection
-DATABASE_URL = "postgresql://neondb_owner:npg_1IArN0ivsfCp@ep-sparkling-breeze-aygdzep7-pooler.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+DATABASE_URL = require_env("DATABASE_URL")
 
 # Connection pool for better performance
-db_pool = pool.SimpleConnectionPool(
+db_pool = pool.ThreadedConnectionPool(
     minconn=1,
     maxconn=10,
     dsn=DATABASE_URL
@@ -35,21 +62,49 @@ def release_conn(conn):
 
 # ---------------- Helper functions ----------------
 
-def ceaser_cipher(input_text, key, encrypt):
-    """Simple Caesar cipher encryption/decryption"""
-    characters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "/", "+", "-", "*", "(", ")", "!", "@", "#", "$", "%", "^", "&", " ", ".", "`", "~", "<", ">", ",", ":", ";", "'", '"', "?", "{", "}", "[", "]", "|"]
+def student_required(view):
+    """Only lets signed-in students through."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "student_id" not in session:
+            flash("Please log in first", "error")
+            return redirect(url_for("log_in"))
+        return view(*args, **kwargs)
+    return wrapped
 
-    result = ""
-    for char in input_text:
-        if char in characters:
-            index = characters.index(char)
-            if encrypt:
-                result += characters[(index + key) % len(characters)]
-            else:
-                result += characters[(index - key) % len(characters)]
-        else:
-            result += char
-    return result
+
+def admin_required(view):
+    """Only lets visitors through who have passed the administrator check."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("is_admin"):
+            if request.method == "DELETE":
+                return jsonify({"error": "Unauthorized"}), 401
+            flash("Please verify that you are an administrator", "error")
+            return redirect(url_for("admin_confirm"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def reset_session():
+    """Sign out, but keep messages that haven't been shown yet."""
+    messages = session.get("_flashes")
+    session.clear()
+    if messages:
+        session["_flashes"] = messages
+
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    if request.method == "DELETE":
+        return jsonify({"error": "Your session has expired. Reload the page and try again."}), 400
+    flash("Your session has expired. Please try again.", "error")
+    return redirect(request.path)
+
+
+def password_matches(stored, given):
+    # Passwords from before upgrade_passwords.py was run aren't hashes and never match.
+    return bool(stored) and stored.startswith(("scrypt:", "pbkdf2:")) and check_password_hash(stored, given)
 
 
 def get_student_by_roll_no(roll_no):
@@ -150,7 +205,7 @@ def home():
 
 @app.route('/auth/sign-up', methods=["GET", "POST"])
 def sign_up():
-    session.clear()
+    reset_session()
 
     if request.method == "POST":
         input_name = request.form.get("input_name")
@@ -191,7 +246,7 @@ def sign_up():
             return redirect(url_for("sign_up"))
 
         student_id = str(uuid.uuid4().hex)
-        encrypted_password = ceaser_cipher(input_password, 16, True)
+        password_hash = generate_password_hash(input_password)
 
         conn = get_conn()
         try:
@@ -202,14 +257,15 @@ def sign_up():
                         student_roll_no, student_phone, student_gender, student_semester,
                         student_dob, student_branch, created_at)
                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-                    (student_id, input_name, input_email, encrypted_password,
+                    (student_id, input_name, input_email, password_hash,
                      input_roll_no, input_phone, input_gender, input_semester,
                      input_dob, input_branch, datetime.now())
                 )
             conn.commit()
-        except Exception as e:
+        except Exception:
             conn.rollback()
-            flash(f"Error creating account: {str(e)}", "error")
+            app.logger.exception("Error creating account")
+            flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("sign_up"))
         finally:
             release_conn(conn)
@@ -221,34 +277,22 @@ def sign_up():
 
 @app.route('/auth/log-in', methods=["GET", "POST"])
 def log_in():
-    session.clear()
+    reset_session()
 
     if request.method == "POST":
         input_roll_no = request.form.get("input_roll_no")
         input_password = request.form.get("input_password")
-        input_password_encrypted = ceaser_cipher(input_password, 16, True)
 
         if not input_password or not input_roll_no:
             flash("All fields are required!", "error")
             return redirect(url_for("log_in"))
 
-        conn = get_conn()
-        try:
-            with conn.cursor(cursor_factory=RealDictCursor) as cur:
-                cur.execute(
-                    """SELECT * FROM students 
-                       WHERE student_password = %s AND student_roll_no = %s LIMIT 1""",
-                    (input_password_encrypted, input_roll_no)
-                )
-                student = cur.fetchone()
-        finally:
-            release_conn(conn)
+        student = get_student_by_roll_no(input_roll_no)
 
-        if student:
+        if student and password_matches(student["student_password"], input_password):
             session["student_id"] = student["student_id"]
             session["student_name"] = student["student_name"]
             session["student_email"] = student["student_email"]
-            session["student_password"] = student["student_password"]
             session["student_roll_no"] = student["student_roll_no"]
             session["student_phone"] = student["student_phone"]
             session["student_gender"] = student["student_gender"]
@@ -267,7 +311,7 @@ def log_in():
 
 @app.route('/admin/auth/confirm', methods=["GET", "POST"])
 def admin_confirm():
-    session.clear()
+    reset_session()
 
     if request.method == "POST":
         password = request.form.get("password")
@@ -277,7 +321,10 @@ def admin_confirm():
             flash("All fields are required!", "error")
             return redirect(url_for("admin_confirm"))
 
-        if password == "17012005245166" and admin == "qarq90":
+        name_ok = hmac.compare_digest(admin.encode(), ADMIN_USERNAME.encode())
+        password_ok = hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode())
+        if name_ok and password_ok:
+            session["is_admin"] = True
             return redirect(url_for("admin_log_in"))
         else:
             flash("Incorrect administrator and password!", "error")
@@ -287,8 +334,10 @@ def admin_confirm():
 
 
 @app.route('/admin/auth/log-in', methods=["GET", "POST"])
+@admin_required
 def admin_log_in():
-    session.clear()
+    reset_session()
+    session["is_admin"] = True
 
     if request.method == "POST":
         course_name = request.form.get("course_name")
@@ -339,8 +388,10 @@ def admin_log_in():
 
 
 @app.route('/admin/auth/sign-up', methods=["GET", "POST"])
+@admin_required
 def admin_sign_up():
-    session.clear()
+    reset_session()
+    session["is_admin"] = True
 
     if request.method == "POST":
         course_name = request.form.get("course_name")
@@ -369,9 +420,10 @@ def admin_sign_up():
                     (course_id, course_name, course_code, course_branch, course_semester, datetime.now())
                 )
             conn.commit()
-        except Exception as e:
+        except Exception:
             conn.rollback()
-            flash(f"Error creating course: {str(e)}", "error")
+            app.logger.exception("Error creating course")
+            flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("admin_sign_up"))
         finally:
             release_conn(conn)
@@ -427,9 +479,10 @@ def profile():
             session['student_semester'] = input_semester
 
             flash("Profile updated successfully!", "success")
-        except Exception as e:
+        except Exception:
             conn.rollback()
-            flash(f"Error updating profile: {str(e)}", "error")
+            app.logger.exception("Error updating profile")
+            flash("Something went wrong. Please try again.", "error")
         finally:
             release_conn(conn)
 
@@ -476,8 +529,6 @@ def leaderboard():
 def lectures():
     query = "SELECT * FROM tests"
     params = []
-    
-    print(session)
 
     if "course_branch" in session and "course_semester" in session:
         query += " WHERE course_branch = %s AND course_semester = %s"
@@ -499,6 +550,15 @@ def lectures():
 
 @app.route('/tests/start-test/<test_id>', methods=["GET", "POST"])
 def start_test(test_id):
+    # Administrators can preview a test, but only students can submit one.
+    if "student_id" not in session:
+        if not session.get("is_admin"):
+            flash("Please log in first", "error")
+            return redirect(url_for("log_in"))
+        if request.method == "POST":
+            flash("Only students can submit a test", "error")
+            return redirect(url_for("lectures"))
+
     test = get_test_by_id(test_id)
 
     if not test:
@@ -562,9 +622,10 @@ def start_test(test_id):
                      datetime.now())
                 )
             conn.commit()
-        except Exception as e:
+        except Exception:
             conn.rollback()
-            flash(f"Error saving result: {str(e)}", "error")
+            app.logger.exception("Error saving result")
+            flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("lectures"))
         finally:
             release_conn(conn)
@@ -576,6 +637,7 @@ def start_test(test_id):
 
 
 @app.route('/tests/view-results/<test_id>/<result_id>', methods=["GET", "POST"])
+@student_required
 def view_results(test_id, result_id):
     conn = get_conn()
     try:
@@ -619,7 +681,12 @@ def view_results(test_id, result_id):
 
 
 @app.route('/admin/create/create-test', methods=["GET", "POST"])
+@admin_required
 def create_test():
+    if 'course_id' not in session:
+        flash("Choose a course first", "error")
+        return redirect(url_for('admin_log_in'))
+
     if request.method == "POST":
         test_name = request.form.get("test_name")
         test_description = request.form.get("test_description")
@@ -668,9 +735,10 @@ def create_test():
                      datetime.now())
                 )
             conn.commit()
-        except Exception as e:
+        except Exception:
             conn.rollback()
-            flash(f"Error creating test: {str(e)}", "error")
+            app.logger.exception("Error creating test")
+            flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("create_test"))
         finally:
             release_conn(conn)
@@ -682,6 +750,7 @@ def create_test():
 
 
 @app.route('/delete_test/<test_id>', methods=['DELETE'])
+@admin_required
 def delete_test(test_id):
     conn = get_conn()
     try:
@@ -691,9 +760,10 @@ def delete_test(test_id):
             # Then delete the test
             cur.execute("DELETE FROM tests WHERE test_id = %s", (test_id,))
         conn.commit()
-    except Exception as e:
+    except Exception:
         conn.rollback()
-        return {"error": str(e)}, 500
+        app.logger.exception("Error deleting test")
+        return {"error": "Something went wrong. Please try again."}, 500
     finally:
         release_conn(conn)
 
@@ -739,6 +809,7 @@ def view_materials():
 
 
 @app.route('/admin/materials', methods=['GET', 'POST'])
+@admin_required
 def manage_materials():
     if 'course_id' not in session:
         flash("Admin login required", "error")
@@ -775,9 +846,10 @@ def manage_materials():
                         (material_id, course_id, material_type, title, url, datetime.now())
                     )
                 conn.commit()
-            except Exception as e:
+            except Exception:
                 conn.rollback()
-                flash(f"Error: {str(e)}", "error")
+                app.logger.exception("Error adding material")
+                flash("Something went wrong. Please try again.", "error")
                 return redirect(url_for('manage_materials'))
             finally:
                 release_conn(conn)
@@ -785,8 +857,9 @@ def manage_materials():
             flash("Material added successfully!", "success")
             return redirect(url_for('manage_materials'))
 
-        except Exception as e:
-            flash(f"Error: {str(e)}", "error")
+        except Exception:
+            app.logger.exception("Error adding material")
+            flash("Something went wrong. Please try again.", "error")
             return redirect(url_for('manage_materials'))
 
     try:
@@ -810,17 +883,16 @@ def manage_materials():
                                courses=courses,
                                materials=materials)
 
-    except Exception as e:
-        flash(f"Error loading materials: {str(e)}", "error")
+    except Exception:
+        app.logger.exception("Error loading materials")
+        flash("Something went wrong. Please try again.", "error")
         return redirect(url_for('manage_materials'))
 
 
 @app.route('/admin/materials/<material_id>', methods=['DELETE'])
+@admin_required
 def delete_material(material_id):
     try:
-        if 'course_id' not in session:
-            return jsonify({"error": "Unauthorized"}), 401
-
         conn = get_conn()
         try:
             with conn.cursor() as cur:
@@ -835,9 +907,10 @@ def delete_material(material_id):
 
         return jsonify({"message": "Material deleted successfully"}), 200
 
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        app.logger.exception("Error deleting material")
+        return jsonify({"error": "Something went wrong. Please try again."}), 500
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=DEBUG)

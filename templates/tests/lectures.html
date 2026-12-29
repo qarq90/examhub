@@ -32,7 +32,7 @@ session.get("course_branch") %}
                         {% for test in course_tests %} {% if loop.index0 % 4 ==
                         0 %}
                         <div
-                            data-test-id="{{test[0]}}"
+                            data-test-id="{{test['test_id']}}"
                             class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
                         >
                             <p
@@ -56,7 +56,7 @@ session.get("course_branch") %}
                                 </a>
                                 {% if session.get("course_branch") %}
                                 <!-- <button
-                                    onclick="deleteTest('{{test[0]}}')"
+                                    onclick="deleteTest('{{test['test_id']}}')"
                                     class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                                 >
                                     <i
@@ -72,7 +72,7 @@ session.get("course_branch") %}
                         {% for test in course_tests %} {% if loop.index0 % 4 ==
                         1 %}
                         <div
-                            data-test-id="{{test[0]}}"
+                            data-test-id="{{test['test_id']}}"
                             class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
                         >
                             <p
@@ -96,7 +96,7 @@ session.get("course_branch") %}
                                 </a>
                                 {% if session.get("course_branch") %}
                                 <!-- <button
-                                    onclick="deleteTest('{{test[0]}}')"
+                                    onclick="deleteTest('{{test['test_id']}}')"
                                     class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                                 >
                                     <i
@@ -136,7 +136,7 @@ session.get("course_branch") %}
                                 </a>
                                 {% if session.get("course_branch") %}
                                 <!-- <button
-                                    onclick="deleteTest('{{test[0]}}')"
+                                    onclick="deleteTest('{{test['test_id']}}')"
                                     class="intersecting_invisible shadow-lg text-xl text-center bg-primary py-2 px-3 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                                 >
                                     <i
@@ -152,7 +152,7 @@ session.get("course_branch") %}
                         {% for test in course_tests %} {% if loop.index0 % 4 ==
                         3 %}
                         <div
-                            data-test-id="{{test[0]}}"
+                            data-test-id="{{test['test_id']}}"
                             class="intersecting_invisible test-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
                         >
                             <p
@@ -251,7 +251,7 @@ session.get("course_branch") %}
         try {
             const response = await fetch(`/delete_test/${testId}`, {
                 method: "DELETE",
-                headers: { "Content-Type": "application/json" },
+                headers: { "X-CSRFToken": "{{ csrf_token() }}" },
             });
 
             if (response.ok) {

@@ -11,7 +11,7 @@ A modern web application for managing exams and courses built with Python Flask 
 - 📝 Create and manage exams
 - 📚 Course management system
 - 🧪 Test creation interface
-- 🗃️ SQLite database backend
+- 🗃️ Neon (PostgreSQL) database
 - 🎨 Modern UI with Tailwind CSS
 
 ## Prerequisites 📋
@@ -40,10 +40,20 @@ npm install
 ```
 
 ### 4. Set Up Environment Variables
-Create a .env file in the root directory:
-FLASK_APP=app.py
-FLASK_ENV=development
-SECRET_KEY=your-secret-key-here
+Copy `.env.example` to `.env` and fill it in. `.env` is ignored by Git, so never put real values anywhere else.
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Your Neon connection string |
+| `SECRET_KEY` | A long random value that signs login sessions |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The administrator check |
+| `FLASK_DEBUG` | `1` for local development only. Leave it out on a live site, which must use HTTPS |
+
+### 5. Upgrade an Existing Database
+If the database has students from before passwords were hashed, run this once. It can't be undone, so make a Neon branch or backup first. Until it has run, those students can't log in.
+```bash
+python upgrade_passwords.py
+```
 
 ## Running the Application 🚀
 
@@ -59,7 +69,7 @@ The app will be available at [http://localhost:5000](http://127.0.0.1:5000/)
     ├── static/            # Static files (CSS, JS, images)
     ├── templates/         # Flask HTML templates
     ├── app.py             # Main application file
-    ├── examhub.db         # SQLite database
+    ├── upgrade_passwords.py # One-time password upgrade
     ├── add_courses.py     # Course management script
     ├── add_tests.py       # Test management script
     ├── package.json       # Node.js dependencies

@@ -8,9 +8,9 @@ session.get("course_branch") %}
         {% if materials %}
         <div class="intersecting_invisible w-10/12">
             {# Group materials by course #} {% set courses = {} %} {% for
-            material in materials %} {% if material[6] not in courses %} {% set
-            _ = courses.update({material[6]: []}) %} {% endif %} {% set _ =
-            courses[material[6]].append(material) %} {% endfor %} {# Display
+            material in materials %} {% if material['course_name'] not in courses %} {% set
+            _ = courses.update({material['course_name']: []}) %} {% endif %} {% set _ =
+            courses[material['course_name']].append(material) %} {% endfor %} {# Display
             each course with its materials #} {% for course_name,
             course_materials in courses.items() %}
             <div class="intersecting_invisible mb-8">
@@ -23,30 +23,30 @@ session.get("course_branch") %}
                         {% for material in course_materials %} {% if loop.index0
                         % 4 == col %}
                         <div
-                            data-material-id="{{material[0]}}"
+                            data-material-id="{{material['material_id']}}"
                             class="intersecting_invisible material-card w-full h-fit hover:scale-105 transition-transform p-6 flex flex-col gap-2 bg-tertiary rounded-lg shadow-lg"
                         >
                             {# Material Type Badge #}
                             <span
                                 class="intersecting_invisible px-2 py-1 bg-primary text-white text-xs rounded-full uppercase self-start"
                             >
-                                {{ material[2] }}
+                                {{ material['material_type'] }}
                             </span>
 
                             {# Material Title #}
                             <p
                                 class="intersecting_invisible text-lg font-bold mt-2"
                             >
-                                {{ material[3] }}
+                                {{ material['title'] }}
                             </p>
 
-                            {# Video Embed or Document Icon #} {% if material[2]
+                            {# Video Embed or Document Icon #} {% if material['material_type']
                             == 'video' %}
                             <div
                                 class="intersecting_invisible aspect-w-16 aspect-h-9 my-2 rounded overflow-hidden"
                             >
                                 {% set video_id =
-                                material[4]|replace('https://youtu.be/','')|replace('https://www.youtube.com/watch?v=','')
+                                material['url']|replace('https://youtu.be/','')|replace('https://www.youtube.com/watch?v=','')
                                 %}
                                 <iframe
                                     class="w-full h-32"
@@ -74,17 +74,17 @@ session.get("course_branch") %}
                             </div>
                             {% endif %} {# Action Button #}
                             <a
-                                href="{{ material[4] }}"
+                                href="{{ material['url'] }}"
                                 target="_blank"
                                 class="intersecting_invisible w-full shadow-lg text-center bg-primary p-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white"
                             >
-                                Open {{ material[2]|capitalize }}
+                                Open {{ material['material_type']|capitalize }}
                             </a>
 
                             {# Delete Button (for admin) #} {% if
                             session.get("course_branch") %}
                             <button
-                                onclick="deleteMaterial('{{material[0]}}')"
+                                onclick="deleteMaterial('{{material['material_id']}}')"
                                 class="intersecting_invisible shadow-lg text-center bg-red-600 py-1 px-2 rounded-md hover:opacity-75 hover:cursor-pointer text-white text-sm mt-2"
                             >
                                 <i class="fas fa-trash"></i> Delete
@@ -154,10 +154,10 @@ session.get("course_branch") %}
 
         try {
             const response = await fetch(
-                `/admin/delete-material/${materialId}`,
+                `/admin/materials/${materialId}`,
                 {
                     method: "DELETE",
-                    headers: { "Content-Type": "application/json" },
+                    headers: { "X-CSRFToken": "{{ csrf_token() }}" },
                 }
             );
 

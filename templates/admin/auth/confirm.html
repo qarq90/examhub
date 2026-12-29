@@ -23,6 +23,7 @@ Confirm{% endblock %} {% block content %}
             action="{{ url_for('admin_confirm') }}"
             class="intersecting_invisible w-full flex flex-col gap-8"
         >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <div class="intersecting_invisible flex flex-col gap-4">
                 <div
                     class="intersecting_invisible bg-tertiary flex flex-row w-full gap-2 p-2 rounded-md shadow-lg"

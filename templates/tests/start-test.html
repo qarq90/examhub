@@ -53,6 +53,7 @@ endblock %} {% block content %}
                 method="POST"
                 action="{{ url_for('start_test', test_id=test['test_id']) }}"
             >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                 {% for question in questions %}
                 <div
                     class="intersecting_invisible mb-6 p-6 bg-tertiary rounded-lg shadow-lg"
@@ -135,11 +136,6 @@ endblock %} {% block content %}
                             <span>{{ question['options_d'] }}</span>
                         </label>
                     </div>
-                    <input
-                        type="hidden"
-                        id="correct_answer_{{ loop.index }}"
-                        value="{{ question['correct_answer'] }}"
-                    />
                 </div>
                 {% endfor %}
 

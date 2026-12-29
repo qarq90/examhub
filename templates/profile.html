@@ -688,6 +688,7 @@ endblock %} {% block content %}
             action="{{ url_for('profile') }}"
             class="intersecting_invisible w-full flex flex-col gap-8"
         >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <div class="intersecting_invisible grid grid-cols-2 gap-4">
                 <div
                     class="intersecting_invisible bg-tertiary opacity-50 hover:cursor-default shadow-lg flex col-span-2 flex-row w-full gap-2 p-2 rounded-md"
@@ -733,10 +734,10 @@ endblock %} {% block content %}
                 >
                     <input
                         readonly
-                        value="{{ session.get('student_password', 'N/A' ) }}"
+                        value="********"
                         placeholder="Password"
                         type="password"
-                        name="input_password"
+                        autocomplete="off"
                         class="intersecting_invisible bg-tertiary text-center w-full text-xl hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                         required="true"
                     />

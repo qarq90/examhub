@@ -3,10 +3,12 @@ import uuid
 import os
 from datetime import datetime
 import psycopg2
+from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor, Json
 
 # NeonDB Connection URI
-NEON_URI = "postgresql://neondb_owner:npg_1IArN0ivsfCp@ep-sparkling-breeze-aygdzep7-pooler.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+load_dotenv()
+NEON_URI = os.environ["DATABASE_URL"]
 
 
 def get_connection(uri=NEON_URI):
@@ -392,7 +394,6 @@ def batch_process_json(directory_path, neon_uri=NEON_URI):
 if __name__ == "__main__":
     # Configuration
     JSON_DIRECTORY = "static/json/sem3/pcpf"
-    NEON_URI = "postgresql://neondb_owner:npg_1IArN0ivsfCp@ep-sparkling-breeze-aygdzep7-pooler.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
     print("Starting JSON processing...")
     print(f"Directory: {JSON_DIRECTORY}")

@@ -1,10 +1,13 @@
 import uuid
 from datetime import datetime
+import os
 import psycopg2
+from dotenv import load_dotenv
 from psycopg2.extras import RealDictCursor
 
 # NeonDB Connection URI
-NEON_URI = "postgresql://neondb_owner:npg_1IArN0ivsfCp@ep-sparkling-breeze-aygdzep7-pooler.c-5.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+load_dotenv()
+NEON_URI = os.environ["DATABASE_URL"]
 
 
 def get_connection(uri=NEON_URI):
