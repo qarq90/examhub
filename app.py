@@ -4,6 +4,8 @@ from functools import wraps
 import hmac
 import json
 import os
+import random
+import re
 import uuid
 import re
 import psycopg2
@@ -191,6 +193,32 @@ def with_lettered_options(question):
         if option == answer and not question["correct_answer"]:
             question["correct_answer"] = f"option_{letter}"
     return question
+
+
+# Options that read best after the others.
+CLOSING_OPTION = re.compile(r"(both|all|neither|none)( of (the above|these|them))?\.?", re.IGNORECASE)
+# Options such as "A and B", which only make sense in the original order.
+LETTER_OPTION = re.compile(r"(both |only )?[A-D](( and | or | & |, ?)[A-D])+( only)?\.?", re.IGNORECASE)
+
+
+def shuffle_options(question, seed):
+    """Mixes the options. The same seed always gives the same order, so a page
+    and its submission agree without storing anything."""
+    letters = [letter for letter in "abcd" if question.get(f"options_{letter}")]
+    texts = {letter: str(question[f"options_{letter}"]).strip() for letter in letters}
+    if any(LETTER_OPTION.fullmatch(text) for text in texts.values()):
+        return question
+
+    closing = [letter for letter in letters if CLOSING_OPTION.fullmatch(texts[letter])]
+    order = [letter for letter in letters if letter not in closing]
+    random.Random(seed).shuffle(order)
+
+    shuffled = dict(question)
+    for new, old in zip(letters, order + closing):
+        shuffled[f"options_{new}"] = question[f"options_{old}"]
+        if question.get("correct_answer", "").lower() == f"option_{old}":
+            shuffled["correct_answer"] = f"option_{new}"
+    return shuffled
 
 
 def option_text(question, choice):
@@ -593,6 +621,10 @@ def start_test(test_id):
         questions = json.loads(questions)
 
     questions = [with_lettered_options(question) for question in questions]
+    if "student_id" in session:
+        # Each student gets their own order. The secret key keeps it unpredictable.
+        seed = f"{app.secret_key}:{session['student_id']}:{test_id}"
+        questions = [shuffle_options(question, f"{seed}:{i}") for i, question in enumerate(questions)]
 
     if request.method == "POST":
         score = 0
