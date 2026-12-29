@@ -87,11 +87,11 @@ def admin_required(view):
 
 
 def reset_session():
-    """Sign out, but keep messages that haven't been shown yet."""
-    messages = session.get("_flashes")
+    """Sign out, but keep the latest error so the next page can show it."""
+    errors = [message for message in session.get("_flashes", []) if message[0] == "error"]
     session.clear()
-    if messages:
-        session["_flashes"] = messages
+    if errors:
+        session["_flashes"] = errors[-1:]
 
 
 @app.errorhandler(CSRFError)
