@@ -117,6 +117,7 @@ endblock %} {% block content %}
                             </span>
                             <span>{{ question['options_c'] }}</span>
                         </label>
+                        {% if question['options_d'] %}
                         <label
                             class="intersecting_invisible flex items-center gap-2 md:p-3 rounded-lg hover:bg-[var(--secondary)] hover:bg-opacity-25 transition-colors cursor-pointer"
                         >
@@ -135,6 +136,7 @@ endblock %} {% block content %}
                             </span>
                             <span>{{ question['options_d'] }}</span>
                         </label>
+                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}

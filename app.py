@@ -176,6 +176,28 @@ def get_course_by_id(course_id):
         release_conn(conn)
 
 
+def with_lettered_options(question):
+    """Questions are stored with options_a to options_d, or with a list of options
+    and the text of the correct one. Turns the second kind into the first."""
+    options = question.get("options")
+    if not isinstance(options, list):
+        return question
+
+    question = dict(question)
+    answer = question.get("correct_answer")
+    question["correct_answer"] = ""
+    for letter, option in zip("abcd", options):
+        question[f"options_{letter}"] = option
+        if option == answer and not question["correct_answer"]:
+            question["correct_answer"] = f"option_{letter}"
+    return question
+
+
+def option_text(question, choice):
+    """The text of a choice such as "option_a"."""
+    return question.get(f"options_{choice[-1:]}") if choice else None
+
+
 def get_test_by_id(test_id):
     conn = get_conn()
     try:
@@ -570,6 +592,8 @@ def start_test(test_id):
     if isinstance(questions, str):
         questions = json.loads(questions)
 
+    questions = [with_lettered_options(question) for question in questions]
+
     if request.method == "POST":
         score = 0
         total_questions = len(questions)
@@ -580,9 +604,12 @@ def start_test(test_id):
             correct_answer = question.get('correct_answer', '').lower()
             is_correct = False
 
-            if selected_answer and selected_answer.lower() == correct_answer:
+            # Compare the text, because some questions repeat the same option.
+            selected_text = option_text(question, selected_answer)
+            if selected_text and selected_text == option_text(question, correct_answer):
                 score += 1
                 is_correct = True
+                correct_answer = selected_answer
 
             user_answers.append({
                 "question_text": question.get('question', ''),

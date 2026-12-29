@@ -62,7 +62,7 @@ Results{% endblock %} {% block content %}
                     </p>
                     <div class="intersecting_invisible flex flex-col gap-4">
                         {% for option in ['option_a', 'option_b', 'option_c',
-                        'option_d'] %}
+                        'option_d'] if answer[option] %}
                         <div
                             class="intersecting_invisible flex items-center gap-2 md:p-3 rounded-lg {% if answer.selected_answer == option %} {% if answer.is_correct %}bg-green-500 bg-opacity-25{% else %}bg-red-500 bg-opacity-25{% endif %} {% elif answer.correct_option == option %} bg-green-500 bg-opacity-25 {% endif %}"
                         >
