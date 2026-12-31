@@ -54,6 +54,7 @@ endblock %} {% block content %}
                 action="{{ url_for('start_test', test_id=test['test_id']) }}"
             >
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="attempt" value="{{ attempt }}" />
                 {% for question in questions %}
                 <div
                     class="intersecting_invisible mb-6 p-6 bg-tertiary rounded-lg shadow-lg"
@@ -99,6 +100,7 @@ endblock %} {% block content %}
                             </span>
                             <span>{{ question['options_b'] }}</span>
                         </label>
+                        {% if question['options_c'] %}
                         <label
                             class="intersecting_invisible flex items-center gap-2 md:p-3 rounded-lg hover:bg-[var(--secondary)] hover:bg-opacity-25 transition-colors cursor-pointer"
                         >
@@ -117,6 +119,7 @@ endblock %} {% block content %}
                             </span>
                             <span>{{ question['options_c'] }}</span>
                         </label>
+                        {% endif %}
                         {% if question['options_d'] %}
                         <label
                             class="intersecting_invisible flex items-center gap-2 md:p-3 rounded-lg hover:bg-[var(--secondary)] hover:bg-opacity-25 transition-colors cursor-pointer"
@@ -154,7 +157,7 @@ endblock %} {% block content %}
                     <div
                         class="fixed top-2 right-2 z-10 px-4 md:static md:w-1/3 shadow-lg text-xl text-center bg-primary p-2 rounded-md md:opacity-50 hover:cursor-default text-white focus:ring-transparent focus:border-transparent focus:outline-none"
                     >
-                        Time Left: <span id="countdown">20:00</span>
+                        Time Left: <span id="countdown"></span>
                     </div>
                 </div>
             </form>
@@ -162,6 +165,9 @@ endblock %} {% block content %}
     </div>
 </div>
 <script>
+    // Counts to a fixed end time, because browsers slow down timers in hidden tabs.
+    const endsAt = Date.now() + {{ seconds_left }} * 1000;
+
     function displayCurrentDate() {
         const today = new Date();
         const day = String(today.getDate()).padStart(2, "0");
@@ -173,33 +179,28 @@ endblock %} {% block content %}
     }
 
     function startCountdown() {
-        let minutes = {{ test['test_duration'] | minutes }};
-        let seconds = 0;
         const countdownElement = document.getElementById("countdown");
         const form = document.getElementById("mcq-test");
 
-        const timer = setInterval(() => {
-            if (seconds === 0) {
-                if (minutes === 0) {
-                    clearInterval(timer);
-                    form.submit();
-                    return;
-                }
-                minutes--;
-                seconds = 59;
-            } else {
-                seconds--;
-            }
-
-            const displayMinutes = String(minutes).padStart(2, "0");
-            const displaySeconds = String(seconds).padStart(2, "0");
+        function tick() {
+            const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+            const displayMinutes = String(Math.floor(left / 60)).padStart(2, "0");
+            const displaySeconds = String(left % 60).padStart(2, "0");
             countdownElement.textContent = `${displayMinutes}:${displaySeconds}`;
 
-            if (minutes < 5) {
+            if (left < 300) {
                 countdownElement.parentElement.classList.add("bg-red-700");
                 countdownElement.parentElement.classList.add("animate-pulse");
             }
-        }, 1000);
+
+            if (left === 0) {
+                clearInterval(timer);
+                form.submit();
+            }
+        }
+
+        const timer = setInterval(tick, 1000);
+        tick();
     }
 
     window.onload = function () {

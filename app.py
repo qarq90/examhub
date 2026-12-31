@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, session, url_for, flash, get_flashed_messages, jsonify
+from flask import Flask, render_template, request, redirect, session, url_for, flash, get_flashed_messages, jsonify, make_response
 from datetime import datetime
 from functools import wraps
 import hmac
@@ -6,13 +6,14 @@ import json
 import os
 import random
 import re
+import time
 import uuid
-import re
 import psycopg2
 from psycopg2.extras import RealDictCursor, Json
 from psycopg2 import pool
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFError, CSRFProtect
+from itsdangerous import BadSignature, URLSafeSerializer
 from werkzeug.security import generate_password_hash, check_password_hash
 
 EMAIL_REGEX = r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$"
@@ -53,13 +54,38 @@ db_pool = pool.ThreadedConnectionPool(
     dsn=DATABASE_URL
 )
 
+# Neon closes connections that sit idle, so those are checked before they are used again.
+IDLE_CHECK_SECONDS = 30
+last_released = {}
+
+
 def get_conn():
-    """Get a connection from the pool."""
-    return db_pool.getconn()
+    """Get a working connection from the pool."""
+    while True:
+        conn = db_pool.getconn()
+        if time.monotonic() - last_released.pop(id(conn), float("-inf")) < IDLE_CHECK_SECONDS:
+            return conn
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+            return conn
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            # Drop it and take another. If the database is down, getconn raises.
+            db_pool.putconn(conn, close=True)
+
 
 def release_conn(conn):
     """Return connection to the pool."""
+    last_released[id(conn)] = time.monotonic()
     db_pool.putconn(conn)
+
+
+def undo(conn):
+    """Roll back after an error, which may be that the connection was lost."""
+    try:
+        conn.rollback()
+    except psycopg2.Error:
+        pass
 
 
 # ---------------- Helper functions ----------------
@@ -254,6 +280,69 @@ def option_text(question, choice):
     return question.get(f"options_{choice[-1:]}") if choice else None
 
 
+def questions_problem(questions):
+    """What is wrong with an uploaded list of questions, or None if it can be used."""
+    if not isinstance(questions, list) or not questions:
+        return "'questions' must be a list with at least one question!"
+
+    for i, question in enumerate(questions, start=1):
+        if not isinstance(question, dict) or not str(question.get("question") or "").strip():
+            return f"Question {i} has no question text!"
+
+        options = question.get("options")
+        if isinstance(options, list) and len(options) > 4:
+            return f"Question {i} has more than four options!"
+
+        question = with_lettered_options(question)
+        options = {f"option_{letter}": question.get(f"options_{letter}") for letter in "abcd"}
+        options = {key: str(text).strip() for key, text in options.items() if text not in (None, "")}
+        if len(set(options.values())) < 2:
+            return f"Question {i} needs at least two different options!"
+
+        if str(question.get("correct_answer") or "").lower() not in options:
+            return f"Question {i} has a correct answer that isn't one of its options!"
+    return None
+
+
+MODULE_NUMBERS = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8}
+
+
+def test_order(test):
+    """Sorts tests by course, then module number, then the order they were added."""
+    module = re.match(r"Module ([IV]+)\b", test.get("test_description") or "")
+    return (
+        test.get("course_name") or "",
+        MODULE_NUMBERS.get(module[1], 99) if module else 99,
+        test.get("created_timestamp") or datetime.min,
+        test.get("test_name") or "",
+    )
+
+
+# Time allowed after the deadline for the page to submit itself.
+SUBMIT_GRACE_SECONDS = 30
+attempt_signer = URLSafeSerializer(app.secret_key, salt="test-attempt")
+
+
+def attempt_deadline(test):
+    """When the student's current attempt ends. Reloading the page keeps the same deadline."""
+    now = int(time.time())
+    running = {key: end for key, end in session.get("deadlines", {}).items() if end > now}
+    deadline = running.pop(test["test_id"], None) or now + duration_minutes(test.get("test_duration")) * 60
+    # The session is a cookie, so only the latest few are kept.
+    latest = sorted(running.items(), key=lambda item: item[1])[-19:]
+    session["deadlines"] = {**dict(latest), test["test_id"]: deadline}
+    return deadline
+
+
+def submitted_in_time(token, test_id):
+    try:
+        student_id, attempted_test, deadline = attempt_signer.loads(token or "")
+    except (BadSignature, ValueError):
+        return False
+    return (student_id == session["student_id"] and attempted_test == test_id
+            and time.time() <= deadline + SUBMIT_GRACE_SECONDS)
+
+
 def get_test_by_id(test_id):
     conn = get_conn()
     try:
@@ -341,7 +430,7 @@ def sign_up():
                 )
             conn.commit()
         except Exception:
-            conn.rollback()
+            undo(conn)
             app.logger.exception("Error creating account")
             flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("sign_up"))
@@ -499,7 +588,7 @@ def admin_sign_up():
                 )
             conn.commit()
         except Exception:
-            conn.rollback()
+            undo(conn)
             app.logger.exception("Error creating course")
             flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("admin_sign_up"))
@@ -558,7 +647,7 @@ def profile():
 
             flash("Profile updated successfully!", "success")
         except Exception:
-            conn.rollback()
+            undo(conn)
             app.logger.exception("Error updating profile")
             flash("Something went wrong. Please try again.", "error")
         finally:
@@ -574,6 +663,10 @@ def leaderboard():
     branch = session.get("student_branch") or session.get("course_branch")
     semester = session.get("student_semester") or session.get("course_semester")
 
+    if session.get("is_admin") and not branch:
+        flash("Choose a course first", "error")
+        return redirect(url_for("admin_log_in"))
+
     if not branch or not semester:
         flash("You need to log in first!", "error")
         return redirect(url_for("log_in"))
@@ -582,13 +675,16 @@ def leaderboard():
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
             cur.execute(
+                # Only the best attempt at each test counts, so retakes can't add up.
                 """SELECT s.student_name,
-                          r.roll_no AS student_roll_no,
-                          SUM(r.score) AS total_score
-                   FROM results r
-                   JOIN students s ON s.student_roll_no = r.roll_no
-                   WHERE r.course_branch = ANY(%s) AND r.course_semester = ANY(%s)
-                   GROUP BY r.roll_no, s.student_name
+                          best.roll_no AS student_roll_no,
+                          SUM(best.score) AS total_score
+                   FROM (SELECT roll_no, MAX(score) AS score
+                         FROM results
+                         WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)
+                         GROUP BY roll_no, course_code, test_name) best
+                   JOIN students s ON s.student_roll_no = best.roll_no
+                   GROUP BY best.roll_no, s.student_name
                    ORDER BY total_score DESC
                    LIMIT 3""",
                 (branch_spellings(branch), semester_spellings(semester))
@@ -602,21 +698,24 @@ def leaderboard():
 
 @app.route('/tests/lectures')
 def lectures():
-    query = "SELECT * FROM tests"
-    params = []
+    branch = session.get("course_branch") or session.get("student_branch")
+    semester = session.get("course_semester") or session.get("student_semester")
 
-    if "course_branch" in session and "course_semester" in session:
-        query += " WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)"
-        params = [branch_spellings(session["course_branch"]), semester_spellings(session["course_semester"])]
-    elif "student_branch" in session and "student_semester" in session:
-        query += " WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)"
-        params = [branch_spellings(session["student_branch"]), semester_spellings(session["student_semester"])]
+    if not branch or not semester:
+        if session.get("is_admin"):
+            flash("Choose a course first", "error")
+            return redirect(url_for("admin_log_in"))
+        # The page asks visitors to log in.
+        return render_template('/tests/lectures.html', lectures=[])
 
     conn = get_conn()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(query, params)
-            lectures = cur.fetchall()
+            cur.execute(
+                "SELECT * FROM tests WHERE course_branch = ANY(%s) AND course_semester = ANY(%s)",
+                (branch_spellings(branch), semester_spellings(semester))
+            )
+            lectures = sorted(cur.fetchall(), key=test_order)
     finally:
         release_conn(conn)
 
@@ -638,6 +737,17 @@ def start_test(test_id):
 
     if not test:
         flash("Test not found!", "error")
+        return redirect(url_for("lectures"))
+
+    if "student_id" in session and not (
+        test["course_branch"] in branch_spellings(session["student_branch"])
+        and test["course_semester"] in semester_spellings(session["student_semester"])
+    ):
+        flash("That test isn't for your branch and semester", "error")
+        return redirect(url_for("lectures"))
+
+    if request.method == "POST" and not submitted_in_time(request.form.get("attempt"), test_id):
+        flash("Time was up before this test was submitted, so it wasn't saved", "error")
         return redirect(url_for("lectures"))
 
     questions = test.get("questions", [])
@@ -707,17 +817,31 @@ def start_test(test_id):
                 )
             conn.commit()
         except Exception:
-            conn.rollback()
+            undo(conn)
             app.logger.exception("Error saving result")
             flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("lectures"))
         finally:
             release_conn(conn)
 
+        # The next attempt gets its full time.
+        session["deadlines"] = {key: end for key, end in session.get("deadlines", {}).items() if key != test_id}
+
         flash("Test submitted successfully!", "success")
         return redirect(url_for("view_results", test_id=test_id, result_id=results_id))
 
-    return render_template('/tests/start-test.html', test=test, questions=questions)
+    seconds_left = duration_minutes(test.get("test_duration")) * 60
+    attempt = ""
+    if "student_id" in session:
+        deadline = attempt_deadline(test)
+        seconds_left = max(0, deadline - int(time.time()))
+        attempt = attempt_signer.dumps([session["student_id"], test_id, deadline])
+
+    page = make_response(render_template('/tests/start-test.html', test=test, questions=questions,
+                                         seconds_left=seconds_left, attempt=attempt))
+    # A saved copy of the page would show the wrong time left.
+    page.headers["Cache-Control"] = "no-store"
+    return page
 
 
 @app.route('/tests/view-results/<test_id>/<result_id>', methods=["GET", "POST"])
@@ -757,6 +881,7 @@ def view_results(test_id, result_id):
             "score": result.get("score"),
             "total_questions": result.get("total_questions"),
             "result": result.get("result"),
+            "submission_date": result.get("submission_date"),
             "user_answers": user_answers
         }
         results.append(result_dict)
@@ -776,6 +901,14 @@ def create_test():
         test_description = request.form.get("test_description")
         test_duration = request.form.get("test_duration")
 
+        if not all([test_name, test_description, test_duration]):
+            flash("All fields are required!", "error")
+            return redirect(url_for("create_test"))
+
+        if not re.fullmatch(r"[1-9][0-9]{0,3}", test_duration):
+            flash("Test duration must be a whole number of minutes!", "error")
+            return redirect(url_for("create_test"))
+
         if 'questions_json' not in request.files:
             flash("No JSON file uploaded!", "error")
             return redirect(url_for("create_test"))
@@ -788,12 +921,17 @@ def create_test():
 
         try:
             questions_data = json.load(json_file)
-        except json.JSONDecodeError:
+        except ValueError:  # not JSON, or not readable as text
             flash("Invalid JSON file!", "error")
             return redirect(url_for("create_test"))
 
-        if "questions" not in questions_data:
+        if not isinstance(questions_data, dict) or "questions" not in questions_data:
             flash("Invalid JSON structure: Missing 'questions' field!", "error")
+            return redirect(url_for("create_test"))
+
+        problem = questions_problem(questions_data["questions"])
+        if problem:
+            flash(problem, "error")
             return redirect(url_for("create_test"))
 
         test_id = str(uuid.uuid4().hex)
@@ -820,7 +958,7 @@ def create_test():
                 )
             conn.commit()
         except Exception:
-            conn.rollback()
+            undo(conn)
             app.logger.exception("Error creating test")
             flash("Something went wrong. Please try again.", "error")
             return redirect(url_for("create_test"))
@@ -836,16 +974,26 @@ def create_test():
 @app.route('/delete_test/<test_id>', methods=['DELETE'])
 @admin_required
 def delete_test(test_id):
+    test = get_test_by_id(test_id)
+    if not test:
+        return {"error": "Test not found"}, 404
+
     conn = get_conn()
     try:
         with conn.cursor() as cur:
-            # Delete associated results first (if not using FK cascade)
-            cur.execute("DELETE FROM results WHERE test_name = %s", (test_id,))
+            # Results don't store the test's ID, so match them on what they do store
+            cur.execute(
+                """DELETE FROM results
+                   WHERE test_name = %s AND course_code = %s
+                     AND course_branch = ANY(%s) AND course_semester = ANY(%s)""",
+                (test["test_name"], test["course_code"],
+                 branch_spellings(test["course_branch"]), semester_spellings(test["course_semester"]))
+            )
             # Then delete the test
             cur.execute("DELETE FROM tests WHERE test_id = %s", (test_id,))
         conn.commit()
     except Exception:
-        conn.rollback()
+        undo(conn)
         app.logger.exception("Error deleting test")
         return {"error": "Something went wrong. Please try again."}, 500
     finally:
